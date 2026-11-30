@@ -1714,7 +1714,6 @@ const OfficialSignatures = ({ reportDate }) => {
                 <p className="font-bold text-slate-800">{org.financeTitle || 'Bendahara'}</p>
                 <div className="h-14"></div>
                 <p className="font-bold underline text-slate-800">{org.financeName || 'Anna Valensia C de Fretes, S.E., M.M'}</p>
-                <p className="text-[10px] text-slate-400">Departemen Finansial</p>
             </div>
         </div>
     );

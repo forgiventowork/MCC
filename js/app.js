@@ -1687,9 +1687,7 @@ const OfficialSignatures = ({
     className: "h-14"
   }), /*#__PURE__*/React.createElement("p", {
     className: "font-bold underline text-slate-800"
-  }, org.financeName || 'Anna Valensia C de Fretes, S.E., M.M'), /*#__PURE__*/React.createElement("p", {
-    className: "text-[10px] text-slate-400"
-  }, "Departemen Finansial")));
+  }, org.financeName || 'Anna Valensia C de Fretes, S.E., M.M')));
 };
 const Reports = ({
   transactions

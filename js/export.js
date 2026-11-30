@@ -379,7 +379,6 @@ const ExportService = {
                                     </div>
                                 </div>
                                 <p style="font-size: 9.5px; font-weight: 900; color: #0f172a; text-decoration: underline; margin: 0;">${org.financeName || 'Anna Valensia C de Fretes, S.E., M.M'}</p>
-                                <p style="font-size: 8px; color: #64748b; margin: 1px 0 0 0;">Departemen Finansial</p>
                             </div>
 
                             <!-- Bagian Tengah: Stempel Akuntabilitas & Verifikasi -->
@@ -884,7 +883,6 @@ const ExportService = {
                             </div>
                         </div>
                         <p style="font-size: 9pt; font-weight: 900; color: #0f172a; text-decoration: underline; margin: 0;">${org.financeName || 'Anna Valensia C de Fretes, S.E., M.M'}</p>
-                        <p style="font-size: 7.5px; color: #64748b; margin: 1px 0 0 0;">Departemen Finansial</p>
                     </div>
 
                     <div style="text-align: center; width: 200px;">
