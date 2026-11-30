@@ -129,6 +129,7 @@ const ChartComponent = ({ type, data, options, id }) => {
 const Dashboard = ({ transactions, onNavigateToJournal, onOpenNewTx, requireAdmin }) => {
     let totalIncome = 0; 
     let totalExpense = 0;
+    let totalCashOut = 0;
     let netUnrestricted = 0; 
     let netRestricted = 0;
     let programExpense = 0;
@@ -142,17 +143,19 @@ const Dashboard = ({ transactions, onNavigateToJournal, onOpenNewTx, requireAdmi
         const amount = parseFloat(t.amount) || 0;
         const dateStr = t.date || '';
         const month = dateStr.substring(0, 7);
+        const isAssetPurchase = t.category === "Beban Pembelian Aset";
+        const isDepreciation = t.category === "Biaya Penyusutan" || t.category === "Biaya Amortisasi";
 
         if (month) {
             if (!monthlyDataMap[month]) monthlyDataMap[month] = { income: 0, expense: 0 };
             if (t.type === "Penerimaan") monthlyDataMap[month].income += amount;
-            else monthlyDataMap[month].expense += amount;
+            else if (!isDepreciation) monthlyDataMap[month].expense += amount;
         }
 
         if (dateStr) {
             if (!dailyDataMap[dateStr]) dailyDataMap[dateStr] = { income: 0, expense: 0 };
             if (t.type === "Penerimaan") dailyDataMap[dateStr].income += amount;
-            else dailyDataMap[dateStr].expense += amount;
+            else if (!isDepreciation) dailyDataMap[dateStr].expense += amount;
         }
 
         if (t.type === "Penerimaan") {
@@ -160,19 +163,26 @@ const Dashboard = ({ transactions, onNavigateToJournal, onOpenNewTx, requireAdmi
             if (t.restriction === "Tanpa Pembatasan") netUnrestricted += amount;
             else netRestricted += amount;
         } else {
-            totalExpense += amount;
-            if (t.restriction === "Tanpa Pembatasan") netUnrestricted -= amount;
-            else netRestricted -= amount;
+            if (!isDepreciation) {
+                totalCashOut += amount;
+            }
+            if (!isAssetPurchase) {
+                totalExpense += amount;
+                if (t.restriction === "Tanpa Pembatasan") netUnrestricted -= amount;
+                else netRestricted -= amount;
+            }
 
-            if (t.category.includes("Program") || t.category.includes("Personil") || t.category.includes("Perjalanan")) {
-                programExpense += amount;
-            } else {
-                adminExpense += amount;
+            if (!isAssetPurchase && !isDepreciation) {
+                if (t.category.includes("Program") || t.category.includes("Personil") || t.category.includes("Perjalanan")) {
+                    programExpense += amount;
+                } else {
+                    adminExpense += amount;
+                }
             }
         }
     });
 
-    const totalCash = totalIncome - totalExpense;
+    const totalCash = totalIncome - totalCashOut;
     const surplusDeficit = totalIncome - totalExpense;
 
     const monthKeys = Object.keys(monthlyDataMap).sort();
@@ -1723,10 +1733,11 @@ const Reports = ({ transactions }) => {
         ? transactions.filter(t => !t.date || t.date <= reportDate)
         : transactions;
 
-    let assets = { cash: 0, fixed: 0 };
+    let assets = { cash: 0, fixed: 0, accumulatedDepreciation: 0 };
     let netAssets = { unrestricted: 0, restricted: 0 };
     let revenue = { unrestricted: 0, restricted: 0 };
     let expenses = {};
+    let expenseByRestriction = { unrestricted: 0, restricted: 0 };
     let cashFlows = { operatingIn: 0, operatingOut: 0 };
 
     EX_CATEGORIES.forEach(cat => { expenses[cat] = 0; });
@@ -1744,21 +1755,39 @@ const Reports = ({ transactions }) => {
                 revenue.restricted += amount;
             }
         } else {
-            assets.cash -= amount;
-            cashFlows.operatingOut += amount;
-            if (expenses[t.category] !== undefined) {
-                expenses[t.category] += amount;
-            } else {
-                expenses[t.category] = amount;
+            const isAssetPurchase = t.category === 'Beban Pembelian Aset';
+            const isDepreciation = t.category === 'Biaya Penyusutan' || t.category === 'Biaya Amortisasi';
+
+            // Penyusutan adalah beban non-kas sehingga tidak mengurangi saldo kas/arus kas keluar
+            if (!isDepreciation) {
+                assets.cash -= amount;
+                cashFlows.operatingOut += amount;
             }
-            if (t.restriction === 'Tanpa Pembatasan') {
-                netAssets.unrestricted -= amount;
+
+            if (isAssetPurchase) {
+                // Pembelian aset mengonversi kas menjadi Aset Tetap (tidak mengurangi Aset Neto)
+                assets.fixed += amount;
             } else {
-                netAssets.restricted -= amount;
+                if (expenses[t.category] !== undefined) {
+                    expenses[t.category] += amount;
+                } else {
+                    expenses[t.category] = amount;
+                }
+                if (isDepreciation) {
+                    assets.accumulatedDepreciation += amount;
+                }
+                if (t.restriction === 'Tanpa Pembatasan') {
+                    netAssets.unrestricted -= amount;
+                    expenseByRestriction.unrestricted += amount;
+                } else {
+                    netAssets.restricted -= amount;
+                    expenseByRestriction.restricted += amount;
+                }
             }
         }
     });
 
+    const netFixedAssets = assets.fixed - assets.accumulatedDepreciation;
     const totalExpense = Object.values(expenses).reduce((a, b) => a + b, 0);
     const totalRevenue = revenue.unrestricted + revenue.restricted;
     const surplusPeriod = totalRevenue - totalExpense;
@@ -1929,13 +1958,13 @@ const Reports = ({ transactions }) => {
                                 <tr className="font-bold bg-slate-50"><td className="py-2">Jumlah Aset Lancar</td><td className="text-right font-mono-num">{formatRupiah(assets.cash)}</td></tr>
                                 
                                 <tr><td className="py-2 font-bold text-slate-800 pt-4">Aset Tidak Lancar:</td><td></td></tr>
-                                <tr><td className="pl-6 py-1">Aset Tetap Peralatan Riset & Konservasi</td><td className="text-right font-mono-num">Rp 25.000.000</td></tr>
-                                <tr><td className="pl-6 py-1">Akumulasi Penyusutan</td><td className="text-right font-mono-num text-rose-600">(Rp 5.000.000)</td></tr>
-                                <tr className="font-bold bg-slate-50"><td className="py-2">Jumlah Aset Tidak Lancar</td><td className="text-right font-mono-num">Rp 20.000.000</td></tr>
+                                <tr><td className="pl-6 py-1">Aset Tetap Peralatan Riset & Konservasi</td><td className="text-right font-mono-num">{formatRupiah(assets.fixed)}</td></tr>
+                                <tr><td className="pl-6 py-1">Akumulasi Penyusutan</td><td className="text-right font-mono-num text-rose-600">({formatRupiah(assets.accumulatedDepreciation)})</td></tr>
+                                <tr className="font-bold bg-slate-50"><td className="py-2">Jumlah Aset Tidak Lancar</td><td className="text-right font-mono-num">{formatRupiah(netFixedAssets)}</td></tr>
 
                                 <tr className="font-black text-sm border-t-2 border-b-2 border-slate-800 bg-emerald-50/50">
                                     <td className="py-2.5">JUMLAH ASET</td>
-                                    <td className="text-right font-mono-num text-emerald-800">{formatRupiah(assets.cash + 20000000)}</td>
+                                    <td className="text-right font-mono-num text-emerald-800">{formatRupiah(assets.cash + netFixedAssets)}</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -1952,13 +1981,13 @@ const Reports = ({ transactions }) => {
                                 <tr className="font-bold bg-slate-50"><td className="py-2">Jumlah Liabilitas</td><td className="text-right font-mono-num">Rp 0</td></tr>
 
                                 <tr><td className="py-2 font-bold text-slate-800 pt-4">Aset Neto (ISAK 35):</td><td></td></tr>
-                                <tr><td className="pl-6 py-1">Tanpa Pembatasan dari Pemberi Sumber Daya</td><td className="text-right font-mono-num">{formatRupiah(netAssets.unrestricted + 20000000)}</td></tr>
+                                <tr><td className="pl-6 py-1">Tanpa Pembatasan dari Pemberi Sumber Daya</td><td className="text-right font-mono-num">{formatRupiah(netAssets.unrestricted)}</td></tr>
                                 <tr><td className="pl-6 py-1">Dengan Pembatasan dari Pemberi Sumber Daya (Terikat Program)</td><td className="text-right font-mono-num">{formatRupiah(netAssets.restricted)}</td></tr>
-                                <tr className="font-bold bg-slate-50"><td className="py-2">Jumlah Aset Neto</td><td className="text-right font-mono-num">{formatRupiah(netAssets.unrestricted + netAssets.restricted + 20000000)}</td></tr>
+                                <tr className="font-bold bg-slate-50"><td className="py-2">Jumlah Aset Neto</td><td className="text-right font-mono-num">{formatRupiah(netAssets.unrestricted + netAssets.restricted)}</td></tr>
 
                                 <tr className="font-black text-sm border-t-2 border-b-2 border-slate-800 bg-emerald-50/50">
                                     <td className="py-2.5">JUMLAH LIABILITAS DAN ASET NETO</td>
-                                    <td className="text-right font-mono-num text-emerald-800">{formatRupiah(netAssets.unrestricted + netAssets.restricted + 20000000)}</td>
+                                    <td className="text-right font-mono-num text-emerald-800">{formatRupiah(netAssets.unrestricted + netAssets.restricted)}</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -2044,14 +2073,14 @@ const Reports = ({ transactions }) => {
                                 </tr>
                                 <tr>
                                     <td className="pl-6 py-1">Beban Operasional & Program</td>
-                                    <td className="text-right font-mono-num text-rose-700">({formatRupiah(netAssets.unrestricted < 0 ? Math.abs(netAssets.unrestricted - revenue.unrestricted) : totalExpense)})</td>
-                                    <td className="text-right font-mono-num text-rose-700">-</td>
+                                    <td className="text-right font-mono-num text-rose-700">({formatRupiah(expenseByRestriction.unrestricted)})</td>
+                                    <td className="text-right font-mono-num text-rose-700">({formatRupiah(expenseByRestriction.restricted)})</td>
                                     <td className="text-right font-mono-num font-bold text-rose-700">({formatRupiah(totalExpense)})</td>
                                 </tr>
                                 <tr>
                                     <td className="pl-6 py-1 font-semibold">Surplus / (Defisit) Bersih Periode Berjalan</td>
-                                    <td className="text-right font-mono-num font-bold">{formatRupiah(revenue.unrestricted - 47000000)}</td>
-                                    <td className="text-right font-mono-num font-bold text-emerald-700">+{formatRupiah(netAssets.restricted)}</td>
+                                    <td className="text-right font-mono-num font-bold">{formatRupiah(netAssets.unrestricted)}</td>
+                                    <td className="text-right font-mono-num font-bold text-emerald-700">{formatRupiah(netAssets.restricted)}</td>
                                     <td className="text-right font-mono-num font-bold text-emerald-800">{formatRupiah(surplusPeriod)}</td>
                                 </tr>
                                 <tr className="font-bold bg-slate-50">
@@ -2061,10 +2090,10 @@ const Reports = ({ transactions }) => {
                                     <td className="text-right font-mono-num">Rp 0</td>
                                 </tr>
                                 <tr className="font-black text-sm border-t-2 border-b-2 border-slate-800 bg-emerald-50/50">
-                                    <td className="py-2.5">SALDO AKHIR ASET NETO (31 OKT 2026)</td>
-                                    <td className="text-right font-mono-num">{formatRupiah(netAssets.unrestricted + 20000000)}</td>
+                                    <td className="py-2.5">SALDO AKHIR ASET NETO ({formatLongDateId(reportDate).toUpperCase()})</td>
+                                    <td className="text-right font-mono-num">{formatRupiah(netAssets.unrestricted)}</td>
                                     <td className="text-right font-mono-num">{formatRupiah(netAssets.restricted)}</td>
-                                    <td className="text-right font-mono-num text-emerald-800">{formatRupiah(netAssets.unrestricted + netAssets.restricted + 20000000)}</td>
+                                    <td className="text-right font-mono-num text-emerald-800">{formatRupiah(netAssets.unrestricted + netAssets.restricted)}</td>
                                 </tr>
                             </tbody>
                         </table>

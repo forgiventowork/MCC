@@ -158,6 +158,7 @@ const Dashboard = ({
 }) => {
   let totalIncome = 0;
   let totalExpense = 0;
+  let totalCashOut = 0;
   let netUnrestricted = 0;
   let netRestricted = 0;
   let programExpense = 0;
@@ -170,34 +171,43 @@ const Dashboard = ({
     const amount = parseFloat(t.amount) || 0;
     const dateStr = t.date || '';
     const month = dateStr.substring(0, 7);
+    const isAssetPurchase = t.category === "Beban Pembelian Aset";
+    const isDepreciation = t.category === "Biaya Penyusutan" || t.category === "Biaya Amortisasi";
     if (month) {
       if (!monthlyDataMap[month]) monthlyDataMap[month] = {
         income: 0,
         expense: 0
       };
-      if (t.type === "Penerimaan") monthlyDataMap[month].income += amount;else monthlyDataMap[month].expense += amount;
+      if (t.type === "Penerimaan") monthlyDataMap[month].income += amount;else if (!isDepreciation) monthlyDataMap[month].expense += amount;
     }
     if (dateStr) {
       if (!dailyDataMap[dateStr]) dailyDataMap[dateStr] = {
         income: 0,
         expense: 0
       };
-      if (t.type === "Penerimaan") dailyDataMap[dateStr].income += amount;else dailyDataMap[dateStr].expense += amount;
+      if (t.type === "Penerimaan") dailyDataMap[dateStr].income += amount;else if (!isDepreciation) dailyDataMap[dateStr].expense += amount;
     }
     if (t.type === "Penerimaan") {
       totalIncome += amount;
       if (t.restriction === "Tanpa Pembatasan") netUnrestricted += amount;else netRestricted += amount;
     } else {
-      totalExpense += amount;
-      if (t.restriction === "Tanpa Pembatasan") netUnrestricted -= amount;else netRestricted -= amount;
-      if (t.category.includes("Program") || t.category.includes("Personil") || t.category.includes("Perjalanan")) {
-        programExpense += amount;
-      } else {
-        adminExpense += amount;
+      if (!isDepreciation) {
+        totalCashOut += amount;
+      }
+      if (!isAssetPurchase) {
+        totalExpense += amount;
+        if (t.restriction === "Tanpa Pembatasan") netUnrestricted -= amount;else netRestricted -= amount;
+      }
+      if (!isAssetPurchase && !isDepreciation) {
+        if (t.category.includes("Program") || t.category.includes("Personil") || t.category.includes("Perjalanan")) {
+          programExpense += amount;
+        } else {
+          adminExpense += amount;
+        }
       }
     }
   });
-  const totalCash = totalIncome - totalExpense;
+  const totalCash = totalIncome - totalCashOut;
   const surplusDeficit = totalIncome - totalExpense;
   const monthKeys = Object.keys(monthlyDataMap).sort();
   const activeMonthsCount = Math.max(1, monthKeys.length);
@@ -1694,7 +1704,8 @@ const Reports = ({
   const filteredReportTransactions = reportDate ? transactions.filter(t => !t.date || t.date <= reportDate) : transactions;
   let assets = {
     cash: 0,
-    fixed: 0
+    fixed: 0,
+    accumulatedDepreciation: 0
   };
   let netAssets = {
     unrestricted: 0,
@@ -1705,6 +1716,10 @@ const Reports = ({
     restricted: 0
   };
   let expenses = {};
+  let expenseByRestriction = {
+    unrestricted: 0,
+    restricted: 0
+  };
   let cashFlows = {
     operatingIn: 0,
     operatingOut: 0
@@ -1725,20 +1740,37 @@ const Reports = ({
         revenue.restricted += amount;
       }
     } else {
-      assets.cash -= amount;
-      cashFlows.operatingOut += amount;
-      if (expenses[t.category] !== undefined) {
-        expenses[t.category] += amount;
-      } else {
-        expenses[t.category] = amount;
+      const isAssetPurchase = t.category === 'Beban Pembelian Aset';
+      const isDepreciation = t.category === 'Biaya Penyusutan' || t.category === 'Biaya Amortisasi';
+
+      // Penyusutan adalah beban non-kas sehingga tidak mengurangi saldo kas/arus kas keluar
+      if (!isDepreciation) {
+        assets.cash -= amount;
+        cashFlows.operatingOut += amount;
       }
-      if (t.restriction === 'Tanpa Pembatasan') {
-        netAssets.unrestricted -= amount;
+      if (isAssetPurchase) {
+        // Pembelian aset mengonversi kas menjadi Aset Tetap (tidak mengurangi Aset Neto)
+        assets.fixed += amount;
       } else {
-        netAssets.restricted -= amount;
+        if (expenses[t.category] !== undefined) {
+          expenses[t.category] += amount;
+        } else {
+          expenses[t.category] = amount;
+        }
+        if (isDepreciation) {
+          assets.accumulatedDepreciation += amount;
+        }
+        if (t.restriction === 'Tanpa Pembatasan') {
+          netAssets.unrestricted -= amount;
+          expenseByRestriction.unrestricted += amount;
+        } else {
+          netAssets.restricted -= amount;
+          expenseByRestriction.restricted += amount;
+        }
       }
     }
   });
+  const netFixedAssets = assets.fixed - assets.accumulatedDepreciation;
   const totalExpense = Object.values(expenses).reduce((a, b) => a + b, 0);
   const totalRevenue = revenue.unrestricted + revenue.restricted;
   const surplusPeriod = totalRevenue - totalExpense;
@@ -1908,23 +1940,23 @@ const Reports = ({
     className: "pl-6 py-1"
   }, "Aset Tetap Peralatan Riset & Konservasi"), /*#__PURE__*/React.createElement("td", {
     className: "text-right font-mono-num"
-  }, "Rp 25.000.000")), /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+  }, formatRupiah(assets.fixed))), /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
     className: "pl-6 py-1"
   }, "Akumulasi Penyusutan"), /*#__PURE__*/React.createElement("td", {
     className: "text-right font-mono-num text-rose-600"
-  }, "(Rp 5.000.000)")), /*#__PURE__*/React.createElement("tr", {
+  }, "(", formatRupiah(assets.accumulatedDepreciation), ")")), /*#__PURE__*/React.createElement("tr", {
     className: "font-bold bg-slate-50"
   }, /*#__PURE__*/React.createElement("td", {
     className: "py-2"
   }, "Jumlah Aset Tidak Lancar"), /*#__PURE__*/React.createElement("td", {
     className: "text-right font-mono-num"
-  }, "Rp 20.000.000")), /*#__PURE__*/React.createElement("tr", {
+  }, formatRupiah(netFixedAssets))), /*#__PURE__*/React.createElement("tr", {
     className: "font-black text-sm border-t-2 border-b-2 border-slate-800 bg-emerald-50/50"
   }, /*#__PURE__*/React.createElement("td", {
     className: "py-2.5"
   }, "JUMLAH ASET"), /*#__PURE__*/React.createElement("td", {
     className: "text-right font-mono-num text-emerald-800"
-  }, formatRupiah(assets.cash + 20000000))))), /*#__PURE__*/React.createElement("table", {
+  }, formatRupiah(assets.cash + netFixedAssets))))), /*#__PURE__*/React.createElement("table", {
     className: "w-full mt-6"
   }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", {
     className: "border-b border-slate-300 font-bold text-slate-700"
@@ -1950,7 +1982,7 @@ const Reports = ({
     className: "pl-6 py-1"
   }, "Tanpa Pembatasan dari Pemberi Sumber Daya"), /*#__PURE__*/React.createElement("td", {
     className: "text-right font-mono-num"
-  }, formatRupiah(netAssets.unrestricted + 20000000))), /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+  }, formatRupiah(netAssets.unrestricted))), /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
     className: "pl-6 py-1"
   }, "Dengan Pembatasan dari Pemberi Sumber Daya (Terikat Program)"), /*#__PURE__*/React.createElement("td", {
     className: "text-right font-mono-num"
@@ -1960,13 +1992,13 @@ const Reports = ({
     className: "py-2"
   }, "Jumlah Aset Neto"), /*#__PURE__*/React.createElement("td", {
     className: "text-right font-mono-num"
-  }, formatRupiah(netAssets.unrestricted + netAssets.restricted + 20000000))), /*#__PURE__*/React.createElement("tr", {
+  }, formatRupiah(netAssets.unrestricted + netAssets.restricted))), /*#__PURE__*/React.createElement("tr", {
     className: "font-black text-sm border-t-2 border-b-2 border-slate-800 bg-emerald-50/50"
   }, /*#__PURE__*/React.createElement("td", {
     className: "py-2.5"
   }, "JUMLAH LIABILITAS DAN ASET NETO"), /*#__PURE__*/React.createElement("td", {
     className: "text-right font-mono-num text-emerald-800"
-  }, formatRupiah(netAssets.unrestricted + netAssets.restricted + 20000000)))))), (activeReport === 'komprehensif' || activeReport === 'aktivitas') && /*#__PURE__*/React.createElement("div", {
+  }, formatRupiah(netAssets.unrestricted + netAssets.restricted)))))), (activeReport === 'komprehensif' || activeReport === 'aktivitas') && /*#__PURE__*/React.createElement("div", {
     className: "space-y-6 text-xs"
   }, /*#__PURE__*/React.createElement("table", {
     className: "w-full"
@@ -2073,17 +2105,17 @@ const Reports = ({
     className: "pl-6 py-1"
   }, "Beban Operasional & Program"), /*#__PURE__*/React.createElement("td", {
     className: "text-right font-mono-num text-rose-700"
-  }, "(", formatRupiah(netAssets.unrestricted < 0 ? Math.abs(netAssets.unrestricted - revenue.unrestricted) : totalExpense), ")"), /*#__PURE__*/React.createElement("td", {
+  }, "(", formatRupiah(expenseByRestriction.unrestricted), ")"), /*#__PURE__*/React.createElement("td", {
     className: "text-right font-mono-num text-rose-700"
-  }, "-"), /*#__PURE__*/React.createElement("td", {
+  }, "(", formatRupiah(expenseByRestriction.restricted), ")"), /*#__PURE__*/React.createElement("td", {
     className: "text-right font-mono-num font-bold text-rose-700"
   }, "(", formatRupiah(totalExpense), ")")), /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
     className: "pl-6 py-1 font-semibold"
   }, "Surplus / (Defisit) Bersih Periode Berjalan"), /*#__PURE__*/React.createElement("td", {
     className: "text-right font-mono-num font-bold"
-  }, formatRupiah(revenue.unrestricted - 47000000)), /*#__PURE__*/React.createElement("td", {
+  }, formatRupiah(netAssets.unrestricted)), /*#__PURE__*/React.createElement("td", {
     className: "text-right font-mono-num font-bold text-emerald-700"
-  }, "+", formatRupiah(netAssets.restricted)), /*#__PURE__*/React.createElement("td", {
+  }, formatRupiah(netAssets.restricted)), /*#__PURE__*/React.createElement("td", {
     className: "text-right font-mono-num font-bold text-emerald-800"
   }, formatRupiah(surplusPeriod))), /*#__PURE__*/React.createElement("tr", {
     className: "font-bold bg-slate-50"
@@ -2099,13 +2131,13 @@ const Reports = ({
     className: "font-black text-sm border-t-2 border-b-2 border-slate-800 bg-emerald-50/50"
   }, /*#__PURE__*/React.createElement("td", {
     className: "py-2.5"
-  }, "SALDO AKHIR ASET NETO (31 OKT 2026)"), /*#__PURE__*/React.createElement("td", {
+  }, "SALDO AKHIR ASET NETO (", formatLongDateId(reportDate).toUpperCase(), ")"), /*#__PURE__*/React.createElement("td", {
     className: "text-right font-mono-num"
-  }, formatRupiah(netAssets.unrestricted + 20000000)), /*#__PURE__*/React.createElement("td", {
+  }, formatRupiah(netAssets.unrestricted)), /*#__PURE__*/React.createElement("td", {
     className: "text-right font-mono-num"
   }, formatRupiah(netAssets.restricted)), /*#__PURE__*/React.createElement("td", {
     className: "text-right font-mono-num text-emerald-800"
-  }, formatRupiah(netAssets.unrestricted + netAssets.restricted + 20000000)))))), activeReport === 'arus_kas' && /*#__PURE__*/React.createElement("div", {
+  }, formatRupiah(netAssets.unrestricted + netAssets.restricted)))))), activeReport === 'arus_kas' && /*#__PURE__*/React.createElement("div", {
     className: "space-y-6 text-xs"
   }, /*#__PURE__*/React.createElement("table", {
     className: "w-full"
