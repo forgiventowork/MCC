@@ -1671,7 +1671,23 @@ const Journal = ({ state, dispatch, onSyncRequest, showToast, isAdmin, requireAd
 // ==========================================
 // 3. LAPORAN KEUANGAN RESMI (STANDAR ISAK 35)
 // ==========================================
-const OfficialSignatures = () => {
+const formatLongDateId = (dateStr) => {
+    if (!dateStr) return new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    const parts = dateStr.split('-');
+    if (parts.length !== 3) return dateStr;
+    const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+    return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+};
+
+const getTodayLocalISO = () => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+};
+
+const OfficialSignatures = ({ reportDate }) => {
     const org = StorageService.getOrgProfile();
     return (
         <div className="mt-8 pt-4 border-t border-slate-200 flex justify-between items-start text-center text-xs text-slate-800 px-6 sm:px-8">
@@ -1686,7 +1702,7 @@ const OfficialSignatures = () => {
             </div>
 
             <div className="w-56">
-                <p className="text-slate-500 mb-0.5">Ambon, {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                <p className="text-slate-500 mb-0.5">Ambon, {formatLongDateId(reportDate)}</p>
                 <p className="font-bold text-slate-800">{org.financeTitle || 'Bendahara'}</p>
                 <div className="h-14 flex items-center justify-center">
                     <span className="text-[10px] text-slate-300 italic">[Tanda Tangan]</span>
@@ -1700,7 +1716,12 @@ const OfficialSignatures = () => {
 
 const Reports = ({ transactions }) => {
     const [activeReport, setActiveReport] = React.useState('posisi_keuangan');
+    const [reportDate, setReportDate] = React.useState(getTodayLocalISO);
     const org = StorageService.getOrgProfile();
+
+    const filteredReportTransactions = reportDate
+        ? transactions.filter(t => !t.date || t.date <= reportDate)
+        : transactions;
 
     let assets = { cash: 0, fixed: 0 };
     let netAssets = { unrestricted: 0, restricted: 0 };
@@ -1710,7 +1731,7 @@ const Reports = ({ transactions }) => {
 
     EX_CATEGORIES.forEach(cat => { expenses[cat] = 0; });
 
-    transactions.forEach(t => {
+    filteredReportTransactions.forEach(t => {
         const amount = parseFloat(t.amount) || 0;
         if (t.type === 'Penerimaan') {
             assets.cash += amount;
@@ -1807,28 +1828,51 @@ const Reports = ({ transactions }) => {
                         </div>
                     </div>
 
-                    <div className="flex items-center space-x-1.5 w-full sm:w-auto justify-between sm:justify-start">
-                        <button 
-                            onClick={() => ExportService.printReport(activeReport)} 
-                            className="px-2.5 sm:px-3 py-2 bg-slate-50 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-100 transition flex items-center justify-center shadow-xs flex-1 sm:flex-initial"
-                            title="Cetak Laporan Format Baku"
-                        >
-                            <i className="fas fa-print mr-1 sm:mr-1.5 text-slate-500"></i> Print
-                        </button>
-                        <button 
-                            onClick={() => ExportService.exportToPdf(activeReport, `Laporan_${activeReport}_MCC`)} 
-                            className="px-2.5 sm:px-3 py-2 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-bold hover:bg-rose-100 transition flex items-center justify-center shadow-xs flex-1 sm:flex-initial"
-                            title="Unduh Laporan Format PDF Eksekutif"
-                        >
-                            <i className="fas fa-file-pdf mr-1 sm:mr-1.5 text-rose-600"></i> PDF
-                        </button>
-                        <button 
-                            onClick={() => ExportService.exportToExcel(activeReport, `Laporan_${activeReport}_MCC`)} 
-                            className="px-2.5 sm:px-3 py-2 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs font-bold hover:bg-emerald-100 transition flex items-center justify-center flex-1 sm:flex-initial border border-emerald-200 shadow-xs"
-                            title="Ekspor Excel (XLSX)"
-                        >
-                            <i className="fas fa-file-excel mr-1 sm:mr-1.5 text-emerald-600"></i> Excel
-                        </button>
+                    <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto justify-between sm:justify-end">
+                        <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 shadow-2xs w-full sm:w-auto">
+                            <i className="fas fa-calendar-day text-[#00a884] text-xs flex-shrink-0"></i>
+                            <span className="text-[11px] font-bold text-slate-500 whitespace-nowrap">Tanggal:</span>
+                            <input
+                                type="date"
+                                value={reportDate}
+                                onChange={e => setReportDate(e.target.value || getTodayLocalISO())}
+                                className="text-xs font-bold font-mono-num text-slate-800 bg-transparent focus:outline-none cursor-pointer flex-1 sm:flex-initial"
+                                title="Edit Tanggal Periode Laporan & Pengesahan"
+                            />
+                            {reportDate !== getTodayLocalISO() && (
+                                <button
+                                    type="button"
+                                    onClick={() => setReportDate(getTodayLocalISO())}
+                                    className="text-[10px] font-bold text-[#00a884] hover:underline ml-1 flex-shrink-0"
+                                    title="Kembalikan ke Tanggal Hari Ini"
+                                >
+                                    Reset
+                                </button>
+                            )}
+                        </div>
+                        <div className="flex items-center space-x-1.5 w-full sm:w-auto justify-between sm:justify-start">
+                            <button 
+                                onClick={() => ExportService.printReport(activeReport)} 
+                                className="px-2.5 sm:px-3 py-2 bg-slate-50 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-100 transition flex items-center justify-center shadow-xs flex-1 sm:flex-initial"
+                                title="Cetak Laporan Format Baku"
+                            >
+                                <i className="fas fa-print mr-1 sm:mr-1.5 text-slate-500"></i> Print
+                            </button>
+                            <button 
+                                onClick={() => ExportService.exportToPdf(activeReport, `Laporan_${activeReport}_MCC`)} 
+                                className="px-2.5 sm:px-3 py-2 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-bold hover:bg-rose-100 transition flex items-center justify-center shadow-xs flex-1 sm:flex-initial"
+                                title="Unduh Laporan Format PDF Eksekutif"
+                            >
+                                <i className="fas fa-file-pdf mr-1 sm:mr-1.5 text-rose-600"></i> PDF
+                            </button>
+                            <button 
+                                onClick={() => ExportService.exportToExcel(activeReport, `Laporan_${activeReport}_MCC`)} 
+                                className="px-2.5 sm:px-3 py-2 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs font-bold hover:bg-emerald-100 transition flex items-center justify-center flex-1 sm:flex-initial border border-emerald-200 shadow-xs"
+                                title="Ekspor Excel (XLSX)"
+                            >
+                                <i className="fas fa-file-excel mr-1 sm:mr-1.5 text-emerald-600"></i> Excel
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -1862,7 +1906,7 @@ const Reports = ({ transactions }) => {
                                     {reportTabs.find(t => t.id === activeReport)?.title.toUpperCase()}
                                 </h3>
                                 <p className="text-xs text-slate-500 font-medium mt-0.5">
-                                    Periode s.d. {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })} (Dalam Rupiah)
+                                    Periode s.d. {formatLongDateId(reportDate)} (Dalam Rupiah)
                                 </p>
                             </div>
                             <div className="border-b-2 border-slate-900 mt-4"></div>
@@ -2069,7 +2113,7 @@ const Reports = ({ transactions }) => {
                 )}
 
                 {/* Tanda Tangan Resmi Pengurus */}
-                <OfficialSignatures />
+                <OfficialSignatures reportDate={reportDate} />
                     </div>
                 </div>
             </div>

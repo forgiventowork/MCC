@@ -1627,7 +1627,31 @@ const Journal = ({
 // ==========================================
 // 3. LAPORAN KEUANGAN RESMI (STANDAR ISAK 35)
 // ==========================================
-const OfficialSignatures = () => {
+const formatLongDateId = dateStr => {
+  if (!dateStr) return new Date().toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  });
+  const parts = dateStr.split('-');
+  if (parts.length !== 3) return dateStr;
+  const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+  return d.toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  });
+};
+const getTodayLocalISO = () => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+const OfficialSignatures = ({
+  reportDate
+}) => {
   const org = StorageService.getOrgProfile();
   return /*#__PURE__*/React.createElement("div", {
     className: "mt-8 pt-4 border-t border-slate-200 flex justify-between items-start text-center text-xs text-slate-800 px-6 sm:px-8"
@@ -1649,11 +1673,7 @@ const OfficialSignatures = () => {
     className: "w-56"
   }, /*#__PURE__*/React.createElement("p", {
     className: "text-slate-500 mb-0.5"
-  }, "Ambon, ", new Date().toLocaleDateString('id-ID', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-  })), /*#__PURE__*/React.createElement("p", {
+  }, "Ambon, ", formatLongDateId(reportDate)), /*#__PURE__*/React.createElement("p", {
     className: "font-bold text-slate-800"
   }, org.financeTitle || 'Bendahara'), /*#__PURE__*/React.createElement("div", {
     className: "h-14 flex items-center justify-center"
@@ -1669,7 +1689,9 @@ const Reports = ({
   transactions
 }) => {
   const [activeReport, setActiveReport] = React.useState('posisi_keuangan');
+  const [reportDate, setReportDate] = React.useState(getTodayLocalISO);
   const org = StorageService.getOrgProfile();
+  const filteredReportTransactions = reportDate ? transactions.filter(t => !t.date || t.date <= reportDate) : transactions;
   let assets = {
     cash: 0,
     fixed: 0
@@ -1690,7 +1712,7 @@ const Reports = ({
   EX_CATEGORIES.forEach(cat => {
     expenses[cat] = 0;
   });
-  transactions.forEach(t => {
+  filteredReportTransactions.forEach(t => {
     const amount = parseFloat(t.amount) || 0;
     if (t.type === 'Penerimaan') {
       assets.cash += amount;
@@ -1783,6 +1805,25 @@ const Reports = ({
   }, "Baku A4")), /*#__PURE__*/React.createElement("p", {
     className: "text-[10px] text-slate-400"
   }, "LSM Moluccas Coastal Care • Laporan Keuangan Resmi"))), /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-wrap items-center gap-1.5 w-full sm:w-auto justify-between sm:justify-end"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 shadow-2xs w-full sm:w-auto"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fas fa-calendar-day text-[#00a884] text-xs flex-shrink-0"
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "text-[11px] font-bold text-slate-500 whitespace-nowrap"
+  }, "Tanggal:"), /*#__PURE__*/React.createElement("input", {
+    type: "date",
+    value: reportDate,
+    onChange: e => setReportDate(e.target.value || getTodayLocalISO()),
+    className: "text-xs font-bold font-mono-num text-slate-800 bg-transparent focus:outline-none cursor-pointer flex-1 sm:flex-initial",
+    title: "Edit Tanggal Periode Laporan & Pengesahan"
+  }), reportDate !== getTodayLocalISO() && /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => setReportDate(getTodayLocalISO()),
+    className: "text-[10px] font-bold text-[#00a884] hover:underline ml-1 flex-shrink-0",
+    title: "Kembalikan ke Tanggal Hari Ini"
+  }, "Reset")), /*#__PURE__*/React.createElement("div", {
     className: "flex items-center space-x-1.5 w-full sm:w-auto justify-between sm:justify-start"
   }, /*#__PURE__*/React.createElement("button", {
     onClick: () => ExportService.printReport(activeReport),
@@ -1802,7 +1843,7 @@ const Reports = ({
     title: "Ekspor Excel (XLSX)"
   }, /*#__PURE__*/React.createElement("i", {
     className: "fas fa-file-excel mr-1 sm:mr-1.5 text-emerald-600"
-  }), " Excel"))), /*#__PURE__*/React.createElement("div", {
+  }), " Excel")))), /*#__PURE__*/React.createElement("div", {
     className: "bg-slate-100/90 p-2 sm:p-6 md:p-8 overflow-x-auto block border-t border-slate-200/60"
   }, /*#__PURE__*/React.createElement("div", {
     className: "sm:hidden px-3 py-1.5 mb-2.5 bg-white rounded-xl border border-slate-200/80 text-[11px] text-slate-500 font-medium flex items-center justify-between shadow-2xs"
@@ -1831,11 +1872,7 @@ const Reports = ({
     className: "text-sm font-black uppercase tracking-wide text-slate-900"
   }, reportTabs.find(t => t.id === activeReport)?.title.toUpperCase()), /*#__PURE__*/React.createElement("p", {
     className: "text-xs text-slate-500 font-medium mt-0.5"
-  }, "Periode s.d. ", new Date().toLocaleDateString('id-ID', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-  }), " (Dalam Rupiah)")), /*#__PURE__*/React.createElement("div", {
+  }, "Periode s.d. ", formatLongDateId(reportDate), " (Dalam Rupiah)")), /*#__PURE__*/React.createElement("div", {
     className: "border-b-2 border-slate-900 mt-4"
   })), activeReport === 'posisi_keuangan' && /*#__PURE__*/React.createElement("div", {
     className: "space-y-6 text-xs"
@@ -2110,7 +2147,9 @@ const Reports = ({
     className: "list-disc pl-5 space-y-1"
   }, /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("strong", null, "Dasar Pengukuran:"), " Laporan keuangan disusun dengan konsep nilai historis (*historical cost*)."), /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("strong", null, "Klasifikasi Sumber Daya:"), " Dana diklasifikasikan menjadi ", /*#__PURE__*/React.createElement("em", null, "Aset Neto Tanpa Pembatasan"), " (dana bebas operasional) dan ", /*#__PURE__*/React.createElement("em", null, "Aset Neto Dengan Pembatasan"), " (dana terikat donor untuk program konservasi terumbu karang/mangrove)."), /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("strong", null, "Pengakuan Pendapatan:"), " Hibah donor diakui saat diterima atau timbulnya hak penerimaan yang dapat diukur secara andal.")), /*#__PURE__*/React.createElement("h4", {
     className: "font-black text-sm text-slate-900 border-b border-slate-200 pb-1 mt-4"
-  }, "3. KAS DAN SETARA KAS"), /*#__PURE__*/React.createElement("p", null, "Posisi kas likuid per akhir periode adalah sebesar ", /*#__PURE__*/React.createElement("strong", null, formatRupiah(assets.cash)), ". Seluruh aset neto terikat dialokasikan sepenuhnya untuk pelaksanaan program konservasi pesisir sesuai dengan perjanjian donor.")), /*#__PURE__*/React.createElement(OfficialSignatures, null)))));
+  }, "3. KAS DAN SETARA KAS"), /*#__PURE__*/React.createElement("p", null, "Posisi kas likuid per akhir periode adalah sebesar ", /*#__PURE__*/React.createElement("strong", null, formatRupiah(assets.cash)), ". Seluruh aset neto terikat dialokasikan sepenuhnya untuk pelaksanaan program konservasi pesisir sesuai dengan perjanjian donor.")), /*#__PURE__*/React.createElement(OfficialSignatures, {
+    reportDate: reportDate
+  })))));
 };
 
 // ==========================================
