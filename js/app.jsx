@@ -1704,9 +1704,7 @@ const OfficialSignatures = ({ reportDate }) => {
             <div className="w-56">
                 <p className="text-slate-500 mb-0.5">Mengetahui,</p>
                 <p className="font-bold text-slate-800">{org.leaderTitle || 'Direktur'}</p>
-                <div className="h-14 flex items-center justify-center">
-                    <span className="text-[10px] text-slate-300 italic">[Tanda Tangan & Cap]</span>
-                </div>
+                <div className="h-14"></div>
                 <p className="font-bold underline text-slate-800">{org.leaderName || 'Stefani Teria Salhuteru, S.Pi., M.Si'}</p>
                 <p className="text-[10px] text-slate-400">LSM Moluccas Coastal Care</p>
             </div>
@@ -1714,9 +1712,7 @@ const OfficialSignatures = ({ reportDate }) => {
             <div className="w-56">
                 <p className="text-slate-500 mb-0.5">Ambon, {formatLongDateId(reportDate)}</p>
                 <p className="font-bold text-slate-800">{org.financeTitle || 'Bendahara'}</p>
-                <div className="h-14 flex items-center justify-center">
-                    <span className="text-[10px] text-slate-300 italic">[Tanda Tangan]</span>
-                </div>
+                <div className="h-14"></div>
                 <p className="font-bold underline text-slate-800">{org.financeName || 'Anna Valensia C de Fretes, S.E., M.M'}</p>
                 <p className="text-[10px] text-slate-400">Departemen Finansial</p>
             </div>

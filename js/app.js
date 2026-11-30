@@ -1672,10 +1672,8 @@ const OfficialSignatures = ({
   }, "Mengetahui,"), /*#__PURE__*/React.createElement("p", {
     className: "font-bold text-slate-800"
   }, org.leaderTitle || 'Direktur'), /*#__PURE__*/React.createElement("div", {
-    className: "h-14 flex items-center justify-center"
-  }, /*#__PURE__*/React.createElement("span", {
-    className: "text-[10px] text-slate-300 italic"
-  }, "[Tanda Tangan & Cap]")), /*#__PURE__*/React.createElement("p", {
+    className: "h-14"
+  }), /*#__PURE__*/React.createElement("p", {
     className: "font-bold underline text-slate-800"
   }, org.leaderName || 'Stefani Teria Salhuteru, S.Pi., M.Si'), /*#__PURE__*/React.createElement("p", {
     className: "text-[10px] text-slate-400"
@@ -1686,10 +1684,8 @@ const OfficialSignatures = ({
   }, "Ambon, ", formatLongDateId(reportDate)), /*#__PURE__*/React.createElement("p", {
     className: "font-bold text-slate-800"
   }, org.financeTitle || 'Bendahara'), /*#__PURE__*/React.createElement("div", {
-    className: "h-14 flex items-center justify-center"
-  }, /*#__PURE__*/React.createElement("span", {
-    className: "text-[10px] text-slate-300 italic"
-  }, "[Tanda Tangan]")), /*#__PURE__*/React.createElement("p", {
+    className: "h-14"
+  }), /*#__PURE__*/React.createElement("p", {
     className: "font-bold underline text-slate-800"
   }, org.financeName || 'Anna Valensia C de Fretes, S.E., M.M'), /*#__PURE__*/React.createElement("p", {
     className: "text-[10px] text-slate-400"
