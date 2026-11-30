@@ -661,8 +661,8 @@ const Dashboard = ({ transactions, onNavigateToJournal, onOpenNewTx, requireAdmi
                 </div>
             </div>
 
-            {/* Bottom Section: 3 Cards Row (Sesuai Referensi Gambar Bawah) */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Bottom Section: 2 Cards Row */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Card Bawah 1: Transaksi Kas Terbaru */}
                 <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
                     <div>
@@ -694,54 +694,7 @@ const Dashboard = ({ transactions, onNavigateToJournal, onOpenNewTx, requireAdmi
                     </div>
                 </div>
 
-                {/* Card Bawah 2: Penyaluran Dana Konservasi Prioritas */}
-                <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
-                    <div>
-                        <div className="flex items-center justify-between mb-3">
-                            <div className="flex items-center space-x-2">
-                                <div className="w-7 h-7 rounded-lg bg-sky-50 text-[#0284c7] flex items-center justify-center text-xs">
-                                    <i className="fas fa-seedling"></i>
-                                </div>
-                                <h3 className="text-xs font-black text-slate-800">Program Konservasi Prioritas</h3>
-                            </div>
-                            <span className="text-[10px] font-bold text-slate-400 uppercase">Target 2026</span>
-                        </div>
-
-                        <div className="space-y-3">
-                            <div>
-                                <div className="flex justify-between text-xs mb-1">
-                                    <span className="font-semibold text-slate-700">Rehabilitasi Terumbu Karang</span>
-                                    <span className="font-bold text-[#00a884]">85%</span>
-                                </div>
-                                <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                                    <div className="bg-[#00a884] h-full rounded-full" style={{ width: '85%' }}></div>
-                                </div>
-                            </div>
-
-                            <div>
-                                <div className="flex justify-between text-xs mb-1">
-                                    <span className="font-semibold text-slate-700">Penanaman Mangrove Teluk Baguala</span>
-                                    <span className="font-bold text-[#0284c7]">65%</span>
-                                </div>
-                                <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                                    <div className="bg-[#0284c7] h-full rounded-full" style={{ width: '65%' }}></div>
-                                </div>
-                            </div>
-
-                            <div>
-                                <div className="flex justify-between text-xs mb-1">
-                                    <span className="font-semibold text-slate-700">Pendidikan Bahari Siswa Ambon</span>
-                                    <span className="font-bold text-[#f59e0b]">92%</span>
-                                </div>
-                                <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                                    <div className="bg-[#f59e0b] h-full rounded-full" style={{ width: '92%' }}></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Card Bawah 3: Agenda & Kepatuhan Keuangan */}
+                {/* Card Bawah 2: Agenda & Kepatuhan Keuangan */}
                 <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
                     <div>
                         <div className="flex items-center justify-between mb-3">

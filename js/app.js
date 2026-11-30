@@ -646,7 +646,7 @@ const Dashboard = ({
   }, formatRupiah(totalExpense)))), /*#__PURE__*/React.createElement("span", {
     className: "text-slate-400 font-medium"
   }, "Standar ISAK 35 Entitas Nirlaba")))), /*#__PURE__*/React.createElement("div", {
-    className: "grid grid-cols-1 md:grid-cols-3 gap-4"
+    className: "grid grid-cols-1 md:grid-cols-2 gap-4"
   }, /*#__PURE__*/React.createElement("div", {
     className: "bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between"
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
@@ -676,61 +676,6 @@ const Dashboard = ({
   }, t.date, " • ", t.category)), /*#__PURE__*/React.createElement("span", {
     className: `font-mono-num font-bold text-xs flex-shrink-0 ${t.type === 'Penerimaan' ? 'text-emerald-600' : 'text-rose-600'}`
   }, t.type === 'Penerimaan' ? '+' : '-', formatRupiah(t.amount))))))), /*#__PURE__*/React.createElement("div", {
-    className: "bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between"
-  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center justify-between mb-3"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center space-x-2"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "w-7 h-7 rounded-lg bg-sky-50 text-[#0284c7] flex items-center justify-center text-xs"
-  }, /*#__PURE__*/React.createElement("i", {
-    className: "fas fa-seedling"
-  })), /*#__PURE__*/React.createElement("h3", {
-    className: "text-xs font-black text-slate-800"
-  }, "Program Konservasi Prioritas")), /*#__PURE__*/React.createElement("span", {
-    className: "text-[10px] font-bold text-slate-400 uppercase"
-  }, "Target 2026")), /*#__PURE__*/React.createElement("div", {
-    className: "space-y-3"
-  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "flex justify-between text-xs mb-1"
-  }, /*#__PURE__*/React.createElement("span", {
-    className: "font-semibold text-slate-700"
-  }, "Rehabilitasi Terumbu Karang"), /*#__PURE__*/React.createElement("span", {
-    className: "font-bold text-[#00a884]"
-  }, "85%")), /*#__PURE__*/React.createElement("div", {
-    className: "w-full bg-slate-100 h-2 rounded-full overflow-hidden"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "bg-[#00a884] h-full rounded-full",
-    style: {
-      width: '85%'
-    }
-  }))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "flex justify-between text-xs mb-1"
-  }, /*#__PURE__*/React.createElement("span", {
-    className: "font-semibold text-slate-700"
-  }, "Penanaman Mangrove Teluk Baguala"), /*#__PURE__*/React.createElement("span", {
-    className: "font-bold text-[#0284c7]"
-  }, "65%")), /*#__PURE__*/React.createElement("div", {
-    className: "w-full bg-slate-100 h-2 rounded-full overflow-hidden"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "bg-[#0284c7] h-full rounded-full",
-    style: {
-      width: '65%'
-    }
-  }))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "flex justify-between text-xs mb-1"
-  }, /*#__PURE__*/React.createElement("span", {
-    className: "font-semibold text-slate-700"
-  }, "Pendidikan Bahari Siswa Ambon"), /*#__PURE__*/React.createElement("span", {
-    className: "font-bold text-[#f59e0b]"
-  }, "92%")), /*#__PURE__*/React.createElement("div", {
-    className: "w-full bg-slate-100 h-2 rounded-full overflow-hidden"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "bg-[#f59e0b] h-full rounded-full",
-    style: {
-      width: '92%'
-    }
-  })))))), /*#__PURE__*/React.createElement("div", {
     className: "bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between"
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center justify-between mb-3"
